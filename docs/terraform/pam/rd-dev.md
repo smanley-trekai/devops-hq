@@ -181,8 +181,36 @@ Private plans, logs and receipts remain under `/private/tmp/devops-hq-rd-dev-pam
 
 ## Change record
 
+### DOKB-1026 Argo CD access
+
+Boopathi confirmed that he and Jeferson need a separate entitlement for RD-dev GKE and will install Argo CD in `trekai-argocd`. On 2026-12-09, a live read confirmed that `trekai-cap-dev-uc1-gke` was running in `us-central1-a` in this project with DNS endpoint traffic enabled. [Requester comment](https://ethosinsights.atlassian.net/browse/DOKB-1026?focusedCommentId=50624) · [CAP Terraform PR 66](https://github.com/ethos-insights/tl-trekcap-terraform/pull/66/files).
+
+The entitlement `pam-rd-dev-argocd-operator` was applied and verified `AVAILABLE` at 17:16:33 UTC on 2026-12-09. Boopathi and Jeferson can each request up to eight hours. One approval from either `smanley@trekai.org` or `pmossman@trekai.org` is required. Both parties supply a justification, consistent with the existing manually approved RD entitlements.
+
+The PAM binding grants the custom role `rdDevGkeDnsConnector` with only `container.clusters.get` and `container.clusters.connect`. Its IAM condition matches the GKE cluster type and the exact zonal resource name from the CAP proposal. Test both permissions from the workstation via the DNS endpoint with the broader builder grant inactive. [Google IAM condition resource names](https://docs.cloud.google.com/iam/docs/conditions-resource-attributes).
+
+Kubernetes returned `NotFound` for the namespace `trekai-argocd`. The user assigned namespace creation to Helm/GitOps. The Role and its binding are pending. Once the namespace exists, the [proposed Kubernetes Role](rd-dev-argocd-operator-role.yaml) would permit inspection of Services, Pods, Deployments, StatefulSets and DaemonSets, pod exec, and workload patching in `trekai-argocd` only. Kubernetes authorizes the full exec or patch operation. Patching a controller workload or entering its pod can expose the controller's own privileges, so check its runtime service account before enabling access. The manifest defines a Role without assigning it to any principal.
+
+**Kubernetes access and expiry are pending.** The cloud entitlement alone only provides cluster connection access. The cluster owner must identify how a live grant will authorize the person to use this Role and how that authorization will end on expiry or early revocation. A standing RoleBinding for either person would persist across grants. Before rollout, verify allowed operations in `trekai-argocd`, denials in an unrelated namespace, and loss of access after the grant, with other elevated grants inactive. [GKE authorization](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/role-based-access-control).
+
+**Helm installation is pending.** The proposed GitOps files include `platform/argocd/rd-dev/values.yaml` and `clusters/rd-dev/root.yaml`, which defines `rd-dev-root-apps` in `trekai-argocd`. Confirm the chart version and review the rendered manifests with the cluster owner to decide who performs the one-time installation, including Helm release Secrets, the root Application, CRDs and cluster-wide RBAC. The workload Role covers routine operations only. [CAP GitOps PR 312](https://github.com/ethos-insights/cap-gitOps/pull/312/files).
+
+Each requester can use their own signed-in human identity on the Cloud Workstation to request the deployed connection role. The following example requests one hour to verify cluster connectivity. Set the duration and justification to match the work.
+
+```bash
+gcloud pam grants create \
+  --entitlement=projects/prj-trekai-rd-dev/locations/global/entitlements/pam-rd-dev-argocd-operator \
+  --requested-duration=3600s \
+  --justification='DOKB-1026: verify RD-dev GKE DNS endpoint connectivity from the Cloud Workstation'
+```
+
+### History
+
 | Date | Authorization / scope / identity | Result / verification | Follow-up |
 |---|---|---|---|
+| 2026-12-09 | User authorized apply. The documented admin impersonated the Terraform service account for the existing Dev root and default workspace. | Reviewed plan `b0d0fa8e125bfcac39f8021ec406c816798c7a1ec02250c48d50411ea6ffb85f` applied once, with 2 added, 0 changed and 0 destroyed. Live IAM and PAM reads confirmed the two permissions, exact cluster condition, both requesters and approvers, one approval, both justifications, eight-hour limit and AVAILABLE state at 17:16:33 UTC. | Plan consumed. Kubernetes confirmed the namespace was absent. Per user direction Helm/GitOps owns namespace creation. Kubernetes authorization, installer scope and end-to-end grant testing remain pending. |
+| 2026-12-09 | User selected either RD approver, an eight-hour maximum, and operations solely in `trekai-argocd`. | Drafted the separate entitlement and namespaced Role. Terraform formatting and backend-disabled validation passed, the Role parsed locally, and local CLI help confirmed the request flags. | Confirm cluster identity, grant-bound Kubernetes authorization and Helm installer privileges before deployment. |
+| 2026-12-09 | User asked to continue local implementation of DOKB-1026. | Drafted the GKE connection role in the existing RD-dev root. No cloud caller, state access, plan or apply. | Complete the entitlement and Kubernetes scope before deployment. |
 | 2026-12-09 | User requested apply and completed administrator reauthentication. The apply used the documented admin account impersonating the Terraform service account, the Dev backend and the default workspace. | Applied reviewed plan `b357afae478f7581c1e0fca8f31941f77f38be888d52229acc718dc59be879e4` once. Terraform reported 0 added, 1 changed in place, 0 destroyed. At 11:21:30 UTC a direct API read confirmed `AVAILABLE`, 18 unconditional project roles including PAM Admin, both eligible users, mandatory justification, automatic activation and the eight-hour maximum. | Plan consumed. The new role applies to grants requested after the update. Requester activation, actual use and expiry remain untested. |
 | 2026-12-09 | User requested the Dev role update be applied. Attempted preflight with the documented administrative caller and Terraform service account. | The Google Cloud CLI required the source administrator to sign in again before impersonation could proceed. Preflight stopped before reading the entitlement or backend. No plan or apply ran. | Renew the administrator's CLI sign-in, resume preflight, and review a fresh saved plan for the single-role update. |
 | 2026-12-09 | User requested PAM Admin on the Dev builder entitlement and approved proceeding with preparation. Local draft only. | Confirmed the sole access change adds PAM Admin, bringing the draft to 18 distinct roles. Formatting passed under `terraform/` and backend-disabled validation passed with Google 7.22.0. The last live verification covered 17 roles on 2026-11-16. | A separately authorized plan should show one in-place entitlement update adding only PAM Admin. Review the exact plan before authorizing apply. |

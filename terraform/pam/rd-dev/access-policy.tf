@@ -3,6 +3,20 @@
 locals {
   project_id = "prj-trekai-rd-dev"
 
+  argocd_operator_entitlement = {
+    entitlement_id       = "pam-rd-dev-argocd-operator"
+    max_duration_seconds = 28800
+    cluster_resource     = "projects/${local.project_id}/zones/us-central1-a/clusters/trekai-cap-dev-uc1-gke"
+    eligible_principals = [
+      "user:contractor-ait-boopathin@trekai.org",
+      "user:contractor-amplifi-jsilva@trekai.org",
+    ]
+    approver_principals = [
+      "user:smanley@trekai.org",
+      "user:pmossman@trekai.org",
+    ]
+  }
+
   terraform_builder_entitlement = {
     entitlement_id       = "pam-rd-dev-terraform-builder"
     max_duration_seconds = 28800

@@ -7,6 +7,7 @@
 | [QA desktop PAM](pam/qa-desktop.md) | [`terraform/pam/qa-desktop/`](../../terraform/pam/qa-desktop/); applied, `AVAILABLE` and settings verified from user-provided read-back 2026-11-13; access/expiry testing pending |
 | [Workstation project PAM](pam/workstations.md) | [`terraform/pam/workstations/`](../../terraform/pam/workstations/) · Three two-hour entitlements applied and verified AVAILABLE on 2026-12-04 at 11:11:25 UTC. Requester access and expiry testing pending |
 | [RD development Terraform-builder PAM](pam/rd-dev.md) | [`terraform/pam/rd-dev/`](../../terraform/pam/rd-dev/). PAM Admin applied 2026-12-09. Live verification at 11:21 UTC confirmed AVAILABLE, 18 project roles, both users and grant controls. Requester testing is pending. |
+| [RD development Argo CD connection PAM](pam/rd-dev.md#dokb-1026-argo-cd-access) | Verified AVAILABLE 2026-12-09 at 17:16 UTC. Helm/GitOps will create the namespace. Kubernetes workload access is pending. |
 | [RD QA Terraform-builder PAM](pam/rd-qa.md) | [`terraform/pam/rd-qa/`](../../terraform/pam/rd-qa/); IAP addition applied/verified 2026-11-16 16:57 UTC; AVAILABLE, seventeen roles, both users and all ten controls verified; grant/tunnel tests pending |
 | [State bucket bootstrap](bootstrap/state-bucket.md) | [`terraform/bootstrap/state-bucket/`](../../terraform/bootstrap/state-bucket/) |
 | [Dedicated IAM-export bucket](storage/iam-export.md) | [`terraform/storage/iam-export/`](../../terraform/storage/iam-export/); bucket/reader applied 2026-11-06, export setup incomplete |
