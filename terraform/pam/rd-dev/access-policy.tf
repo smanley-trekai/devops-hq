@@ -1,5 +1,4 @@
-# IAP addition applied 2026-11-16; AVAILABLE and all settings verified at 16:57 UTC.
-# No contractor grant was requested by this operation; see the access runbook.
+# PAM Admin applied 2026-12-09. All 18 project roles verified at 11:21 UTC.
 # CAP source baseline: tl-trekcap-terraform 28f2daa, snapshot 2026-11-02.
 locals {
   project_id = "prj-trekai-rd-dev"
@@ -26,6 +25,7 @@ locals {
       "roles/iam.workloadIdentityPoolAdmin",
       "roles/iap.tunnelResourceAccessor",
       "roles/monitoring.notificationChannelEditor",
+      "roles/privilegedaccessmanager.admin",
       "roles/redis.admin",
       "roles/resourcemanager.projectIamAdmin",
       "roles/secretmanager.admin",
