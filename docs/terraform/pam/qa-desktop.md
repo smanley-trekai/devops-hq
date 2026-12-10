@@ -78,6 +78,43 @@ For an access problem, the immediate containment path is an authorized PAM grant
 
 ## Change record
 
+**2026-12-10 — SSH admin entitlement applied and verified.** The user approved the exact DevOps HQ plan with SHA-256 `7a062e5247ab9481f02be2ebed7ac0efeee3350003bb9ed3419152437e1c483a`. The guarded apply rechecked the digest, live VM ID, attached account, backend, workspace and resource actions. The documented admin impersonated the Terraform runner for the locked apply in `pam/qa-desktop`. At 18:51:45 UTC Terraform reported **2 added, 0 changed, 0 destroyed**. The saved plan is consumed.
+
+At 18:52:31 UTC, direct read-back as `smanley-adm@trekai.org` verified `pam-qa-desktop-ssh-admin` is `AVAILABLE` and all ten configuration checks passed. These covered the target, sole requester, nine-hour maximum, one approval from either named approver, both justifications, exact VM sudo and IAP port-22 conditions, and the two discovery permissions. Harikaran can now request a grant. Laptop SSH and sudo remain untested pending an approved grant and the [CAP runtime account window](#cap-runtime-service-account-prerequisite).
+
+**2026-12-10 — QA VM CLI access requested.** Harikaran needs to update the QA checkout and run validation scripts on `instance-20261030-190831` in `us-central1-a`. His CLI attempt stopped at the Compute Engine instance lookup with a missing `compute.instances.get` permission. It did not reach the SSH or Linux permission checks.
+
+The requested SSH entitlement has one eligible requester, `contractor-ait-harikarang@trekai.org`, and a maximum grant of nine hours (`32400s`). One approval from either `pmossman@trekai.org` or `smanley@trekai.org` is sufficient. These settings apply to the proposed SSH entitlement only. The existing browser entitlement has an eight-hour maximum.
+
+The user confirmed full sudo and direct SSH from Harikaran's laptop. The local draft adds `pam-qa-desktop-ssh-admin` in the existing QA desktop root. OS Admin Login supplies sudo and instance lookup on the named VM. The IAP binding limits tunnels to that project's specific VM numeric ID on TCP port 22. This exception follows Harikaran's approved identity and can be used from a laptop. It does not attest to an individual physical device. A two-permission custom role supplies the project-wide instance-list and project-read operations used by the CLI during the grant. The existing contractor group's workstation condition stays on its own binding. [IAP CLI permissions](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding#permissions_details)
+
+**Before deployment.** Confirm the VM name, zone and numeric ID against the current instance. The draft uses the ID from the November 17 local CAP record. Verify that OS Login is enabled, the IAP-to-SSH firewall route is usable, and Harikaran has effective `iam.serviceAccounts.actAs` on the VM's attached runtime service account. If that prerequisite is missing, arrange an account-scoped binding with the CAP owner before handoff. The SSH role does not require service-account impersonation on the laptop. Review the runtime account's privileges as they are accessible from a VM shell. [OS Login prerequisites](https://docs.cloud.google.com/compute/docs/oslogin/set-up-oslogin#assign_os_login_iam_roles)
+
+The expected live plan for this draft has two additions (one PAM entitlement and one custom role) in `pam/qa-desktop`. The earlier browser deployment plan is historical. Generate a fresh plan only under separate live authorization. Local backend-disabled validation passed with the pinned provider. Deployment and requester testing are pending.
+
+**Rollout preflight, 2026-12-10.** The user authorized proceeding with rollout. The targeted QA VM read under the documented admin account stopped at credential refresh. A separate check of Terraform's application-default credentials also required interactive reauthentication. The VM, attached service account and effective access still need live verification. No new live Terraform plan or apply ran.
+
+**Retry after CLI sign-in, 2026-12-10.** Direct reads as `smanley-adm@trekai.org` confirmed the expected active project and parent, running VM and numeric ID, OS Login, attached runtime account, and the enabled port-22 IAP firewall rule targeting the VM's tag. Both proposed names were unused. The service account policy had no direct unconditional Service Account User binding for Harikaran. Policy Troubleshooter returned insufficient visibility. A project-scoped Policy Analyzer query for his `iam.serviceAccounts.actAs` permission on the runtime account's numeric resource name reported a fully explored result with zero matching bindings. The SSH prerequisite remains outstanding. The CAP owner must confirm or arrange access on that service account before requester handoff.
+
+The refreshed CLI session impersonated the documented Terraform runner for the GCS backend and provider. The locked plan for the default workspace in `pam/qa-desktop` proposes two creates, zero updates and zero deletes. The browser entitlement is a no-op. Its refreshed notification-recipient field normalized from null to an empty list. The private plan is `.terraform/ssh-admin-rollout-88n0ztzk/ssh-admin.tfplan` under this root, SHA-256 `7a062e5247ab9481f02be2ebed7ac0efeee3350003bb9ed3419152437e1c483a`. It covers the discovery role and SSH entitlement only. Apply is pending exact-plan review and the runtime-account access decision. No grant was requested.
+
+**Windows handoff after deployment and prerequisite verification.** In a gcloud configuration using his own human account with impersonation disabled, Harikaran requests a grant with his actual purpose and waits for it to reach `ACTIVE`. Run each command on one line:
+
+```text
+gcloud pam grants create --entitlement=projects/qa-virtual-machine/locations/global/entitlements/pam-qa-desktop-ssh-admin --requested-duration=32400s --justification="Update the QA checkout and execute its validation scripts" --account=contractor-ait-harikarang@trekai.org
+gcloud compute ssh instance-20261030-190831 --project=qa-virtual-machine --zone=us-central1-a --tunnel-through-iap --account=contractor-ait-harikarang@trekai.org
+```
+
+On the VM, `sudo -n id -u` should print `0`. Record whether a fresh SSH connection succeeds during the grant and is denied after expiry or revocation. Verify the IAP condition denies other ports and VM targets. Check existing sessions separately because expiry can leave an established SSH session or root process running.
+
+### CAP runtime service account prerequisite
+
+**Prepared for CAP owner review, 2026-12-10.** The [local CAP patch](qa-desktop-runtime-access.patch) applies to `ethos-insights/tl-trekcap-terraform` main at `92699143c2ee3a2f457c934328a49bba5071802f`. It adds one optional `google_service_account_iam_member` in `environment/development/qa-workstation`, using that root's existing `google_service_account.runtime.name`. It grants Harikaran `roles/iam.serviceAccountUser` on that account for a single fixed interval. The default creates no binding. Full-root offline validation passed. Seven mock cases verified the time limits and default behavior with historical imports excluded from the mock fixture.
+
+1. Review the CAP patch against current main. Harikaran can request the deployed SSH admin entitlement. Either named approver can approve his request.
+2. For an active grant, the CAP owner sets `qa_ssh_admin_grant_window` to an object with RFC 3339 `start` and `expiry` copied from that grant. Use its actual expiry for shorter grants. The expected CAP plan for a first window adds only the conditional service account member. Review the exact CAP plan before applying.
+3. During the overlap, verify SSH and sudo from Harikaran's laptop. The IAM condition stops authorizing new checks at expiry. If the PAM grant is revoked early, remove the CAP binding promptly as well. This separate permission does not follow early revocation automatically. After the window, clear the input and review removal of the expired member. Future grants require a new reviewed window.
+
 **2026-11-17 — guest inspected, narrow activation authorized and completed; requester test pending.**
 The user authorized proceeding after the metadata apply. Guest inspection as
 direct `smanley-adm@trekai.org` through IAP SSH found the gateway healthy with

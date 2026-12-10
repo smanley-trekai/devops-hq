@@ -1,0 +1,39 @@
+diff --git a/environment/development/qa-workstation/ssh-admin-runtime.tf b/environment/development/qa-workstation/ssh-admin-runtime.tf
+new file mode 100644
+index 0000000..d43b5ed
+--- /dev/null
++++ b/environment/development/qa-workstation/ssh-admin-runtime.tf
+@@ -0,0 +1,33 @@
++variable "qa_ssh_admin_grant_window" {
++  description = "Start and expiry of Harikaran's approved SSH admin grant, as RFC 3339 timestamps. Leave null when no grant window is needed."
++  type = object({
++    start  = string
++    expiry = string
++  })
++  default = null
++
++  validation {
++    condition = var.qa_ssh_admin_grant_window == null ? true : try(
++      timecmp(var.qa_ssh_admin_grant_window.start, var.qa_ssh_admin_grant_window.expiry) < 0 &&
++      timecmp(var.qa_ssh_admin_grant_window.expiry, timeadd(var.qa_ssh_admin_grant_window.start, "9h")) <= 0,
++      false
++    )
++    error_message = "Provide a valid grant start and a later expiry no more than nine hours after the start."
++  }
++}
++
++resource "google_service_account_iam_member" "qa_ssh_admin_runtime" {
++  count = var.qa_ssh_admin_grant_window == null ? 0 : 1
++
++  service_account_id = google_service_account.runtime.name
++  role               = "roles/iam.serviceAccountUser"
++  member             = "user:contractor-ait-harikarang@trekai.org"
++
++  condition {
++    title = "qa-ssh-admin-grant-window"
++    expression = join(" && ", [
++      "request.time >= timestamp(${jsonencode(var.qa_ssh_admin_grant_window.start)})",
++      "request.time < timestamp(${jsonencode(var.qa_ssh_admin_grant_window.expiry)})",
++    ])
++  }
++}
